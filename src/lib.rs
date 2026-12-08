@@ -30,6 +30,8 @@
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(feature = "wincur")]
+pub mod wincur;
 #[cfg(windows)]
 mod windows;
 pub mod xcursor;

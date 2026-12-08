@@ -9,6 +9,14 @@ homepage = "https://packetthrower.github.io/zorite/reference/crates/os-cursors/"
 keywords = ["cursor", "xcursor", "theme", "macos", "windows"]
 categories = ["gui", "os"]
 
+[features]
+# Beta: read Windows cursor packs (.cur / .ani + install.inf). PNG entries in
+# .cur files need a PNG decoder; off by default.
+wincur = ["dep:png"]
+
+[dependencies]
+png = { version = "0.18", optional = true }
+
 # macOS: replace what the NSCursor class methods (+arrowCursor …) return via
 # objc runtime method swizzling — every AppKit caller in the process, gpui
 # included, then vends our cursors. Same objc2 family gpui already uses.

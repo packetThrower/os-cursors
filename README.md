@@ -11,6 +11,9 @@ format, so any existing theme works as it is. The
 Rust, hotspots included. Apart from the per-platform system bindings there are
 no dependencies, and no `gpui` dependency.
 
+**Beta:** with the `wincur` feature, [`wincur`](API.md#module-wincur-beta)
+also reads Windows cursor packs (`.cur` / `.ani` + `install.inf`).
+
 The complete API reference is in [API.md](API.md).
 
 ## How it works
