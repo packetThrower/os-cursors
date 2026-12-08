@@ -20,8 +20,8 @@ use std::sync::{LazyLock, Mutex};
 
 use objc2::AllocAnyThread;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, Sel};
-use objc2::{class, sel};
+use objc2::runtime::{AnyClass, AnyObject, Sel};
+use objc2::{class, msg_send, sel};
 use objc2_app_kit::{NSBitmapImageRep, NSCursor, NSDeviceRGBColorSpace, NSImage};
 use objc2_foundation::{NSPoint, NSSize};
 
@@ -57,11 +57,29 @@ unsafe extern "C" fn shim(cls: *const AnyClass, cmd: Sel) -> *mut NSCursor {
             .expect("shim dispatched for a selector that was never swizzled");
         (slot.custom, slot.original)
     };
-    if custom != 0 {
+    if custom != 0 && pointer_in_app() {
         return custom as *mut NSCursor;
     }
     let original: Factory = unsafe { std::mem::transmute(original) };
     unsafe { original(cls, cmd) }
+}
+
+/// Whether the pointer is over one of this app's windows. AppKit asks for
+/// `+arrowCursor` as the pointer leaves the window, and the active app's last
+/// cursor stays on screen over other apps' windows, so the custom one must
+/// only be served inside ours.
+fn pointer_in_app() -> bool {
+    unsafe {
+        let p: NSPoint = msg_send![class!(NSEvent), mouseLocation];
+        let n: isize = msg_send![
+            class!(NSWindow),
+            windowNumberAtPoint: p,
+            belowWindowWithWindowNumber: 0isize
+        ];
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let window: *mut AnyObject = msg_send![app, windowWithWindowNumber: n];
+        !window.is_null()
+    }
 }
 
 fn selector(cursor: Cursor) -> Sel {
