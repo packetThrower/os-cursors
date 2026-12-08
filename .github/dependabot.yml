@@ -7,10 +7,12 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
     # gpui ships as weekly zed snapshots that can change its API; it moves by
-    # hand, in step with zorite and GPUI Kit.
+    # hand, in step with zorite and GPUI Kit. `windows` stays on gpui's
+    # version, so zorite's Windows build doesn't compile a second copy.
     ignore:
       - dependency-name: "gpui-pre"
       - dependency-name: "gpui-pre-platform"
+      - dependency-name: "windows"
     groups:
       cargo-minor:
         update-types: ["minor", "patch"]
