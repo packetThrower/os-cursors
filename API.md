@@ -18,6 +18,8 @@ with its signature, contract, and platform behavior. For the what-and-why
 | [`use_xcursor_theme`](#fn-use_xcursor_theme) | fn | `fn use_xcursor_theme(&Path, name: &str, size_px: u32) -> bool` | Point the process at a theme (Linux) |
 | [`xcursor::parse`](#xcursorparse) | fn | `fn parse(&[u8]) -> Option<Vec<Image>>` | Decode an XCursor file |
 | [`xcursor::write`](#xcursorwrite) | fn | `fn write(&[Image]) -> Vec<u8>` | Encode an XCursor file |
+| [`wincur::parse`](#wincurparse) | fn | `fn parse(&[u8]) -> Option<Vec<Image>>` | Decode a Windows `.cur` / `.ani` (beta, `wincur` feature) |
+| [`wincur::scheme`](#wincurscheme) | fn | `fn scheme(&[u8]) -> Vec<(Cursor, String)>` | Which file each cursor uses, from an `install.inf` (beta) |
 
 ---
 
@@ -180,3 +182,46 @@ Encode frames as an XCursor file. Give them in TOC order — sizes
 ascending; [`parse`](#xcursorparse)'s output order round-trips exactly.
 Useful for stripping themes to one size or generating packs (e.g. from
 rasterized SVGs).
+
+---
+
+## Module `wincur` (beta)
+
+Behind the `wincur` feature (off by default; adds the `png` crate):
+
+```toml
+os-cursors = { version = "0.1", features = ["wincur"] }
+```
+
+Windows cursor packs: `.cur` / `.ani` files plus the `install.inf` that says
+which file is which cursor. Decodes into the same [`Image`](#struct-image)
+frames as [`xcursor`](#module-xcursor), so a pack can be installed directly
+or converted to an XCursor theme with [`xcursor::write`](#xcursorwrite) (on
+Linux, `.ani` cursors then animate). **Beta**: tested against clickgen packs
+(Bibata); report packs that don't load.
+
+### `wincur::parse`
+
+```rust
+pub fn parse(data: &[u8]) -> Option<Vec<Image>>
+```
+
+Every frame of a `.cur` or `.ani` file, sorted by size with animation frames
+of one size consecutive — the order [`xcursor::write`](#xcursorwrite) wants.
+`.cur` entries may be PNG or DIB (32-bit alpha, or 1/4/8/24-bit with an AND
+mask); `.ani` frames keep their `rate` as `delay` (ms) and follow `seq `.
+`None` on anything malformed.
+
+### `wincur::scheme`
+
+```rust
+pub fn scheme(inf: &[u8]) -> Vec<(Cursor, String)>
+```
+
+From an `install.inf` (UTF-8 or UTF-16), the file each cursor uses: the
+`Control Panel\Cursors\Schemes` line lists the role files in Windows'
+order, with `%name%` resolved through `[Strings]`. File names come back bare
+(no directories); match them case-insensitively. A cursor can appear twice —
+`SizeAll` stands in for the hands until clickgen's `Pan` / `Grabbing` — and
+the later entry is the closer match. Roles with no `Cursor` counterpart
+(Help, Wait, Pin, …) are skipped. Empty when the file has no scheme.
